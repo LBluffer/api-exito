@@ -1,36 +1,38 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const { prisma } = require('../config/database');
+const crypto = require('crypto');
+const { pool } = require('../config/database');
 const { jwtSecret, jwtExpiresIn, jwtRefreshSecret, jwtRefreshExpiresIn } = require('../config/jwt');
 
 const register = async (userData) => {
   const { email, password, name } = userData;
 
-  const existingUser = await prisma.user.findUnique({ where: { email } });
-  if (existingUser) {
+  const [existingUsers] = await pool.query('SELECT * FROM User WHERE email = ?', [email]);
+  if (existingUsers.length > 0) {
     throw new Error('Email already in use');
   }
 
   const hashedPassword = await bcrypt.hash(password, 12);
+  const id = crypto.randomUUID();
+  const role = 'USER';
+  const now = new Date();
 
-  const user = await prisma.user.create({
-    data: {
-      email,
-      password: hashedPassword,
-      name
-    }
-  });
+  await pool.query(
+    'INSERT INTO User (id, email, password, name, role, createdAt, updatedAt) VALUES (?, ?, ?, ?, ?, ?, ?)',
+    [id, email, hashedPassword, name, role, now, now]
+  );
 
-  // Remove password from response
-  const { password: _, ...userWithoutPassword } = user;
+  const userWithoutPassword = { id, email, name, role, createdAt: now, updatedAt: now };
   return userWithoutPassword;
 };
 
 const login = async (email, password) => {
-  const user = await prisma.user.findUnique({ where: { email } });
-  if (!user) {
+  const [users] = await pool.query('SELECT * FROM User WHERE email = ?', [email]);
+  if (users.length === 0) {
     throw new Error('Invalid credentials');
   }
+
+  const user = users[0];
 
   const isPasswordValid = await bcrypt.compare(password, user.password);
   if (!isPasswordValid) {
@@ -38,7 +40,7 @@ const login = async (email, password) => {
   }
 
   const payload = { userId: user.id, role: user.role };
-  
+
   const accessToken = jwt.sign(payload, jwtSecret, { expiresIn: jwtExpiresIn });
   const refreshToken = jwt.sign(payload, jwtRefreshSecret, { expiresIn: jwtRefreshExpiresIn });
 
