@@ -1,7 +1,14 @@
 const { errorResponse } = require('../utils/response');
+const logger = require('../utils/logger');
 
 const errorHandler = (err, req, res, next) => {
-  console.error(err.stack);
+  // Guardamos el log del error
+  logger.error(`[${req.method}] ${req.originalUrl} >> ${err.message}`, { 
+    stack: err.stack,
+    body: req.body,
+    params: req.params,
+    query: req.query
+  });
 
   if (err.name === 'PrismaClientKnownRequestError') {
     if (err.code === 'P2002') {

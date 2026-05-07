@@ -26,7 +26,36 @@ const login = async (req, res, next) => {
   }
 };
 
+const recoverPassword = async (req, res, next) => {
+  try {
+    const { email } = req.body;
+    const result = await authService.recoverPassword(email);
+    // Forma simple: devolvemos el token al cliente en lugar de enviarlo por email
+    return successResponse(res, result, 'Recovery token generated successfully');
+  } catch (error) {
+    if (error.message === 'User not found') {
+      return errorResponse(res, error.message, 404);
+    }
+    next(error);
+  }
+};
+
+const resetPassword = async (req, res, next) => {
+  try {
+    const { email, token, newPassword } = req.body;
+    await authService.resetPassword(email, token, newPassword);
+    return successResponse(res, null, 'Password reset successfully');
+  } catch (error) {
+    if (error.message === 'Invalid token or email') {
+      return errorResponse(res, error.message, 400);
+    }
+    next(error);
+  }
+};
+
 module.exports = {
   register,
-  login
+  login,
+  recoverPassword,
+  resetPassword
 };

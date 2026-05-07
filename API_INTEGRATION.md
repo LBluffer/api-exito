@@ -63,6 +63,58 @@ curl -X POST http://localhost:3000/api/auth/login \
 
 ---
 
+### 1.3 Recuperar Contraseña
+Genera un PIN de recuperación de 4 dígitos para restablecer la contraseña. (En esta versión simplificada, el PIN se devuelve directamente en la respuesta).
+
+**Endpoint:** `POST /auth/recover-password`
+
+**Ejemplo cURL:**
+```bash
+curl -X POST http://localhost:3000/api/auth/recover-password \
+-H "Content-Type: application/json" \
+-d '{
+  "email": "juan@example.com"
+}'
+```
+**Respuesta esperada:**
+```json
+{
+  "success": true,
+  "message": "Recovery token generated successfully",
+  "data": {
+    "resetToken": "4921"
+  }
+}
+```
+
+---
+
+### 1.4 Restablecer Contraseña
+Permite cambiar la contraseña utilizando el PIN de recuperación de 4 dígitos generado previamente.
+
+**Endpoint:** `POST /auth/reset-password`
+
+**Ejemplo cURL:**
+```bash
+curl -X POST http://localhost:3000/api/auth/reset-password \
+-H "Content-Type: application/json" \
+-d '{
+  "email": "juan@example.com",
+  "token": "4921",
+  "newPassword": "miNuevoPassword456"
+}'
+```
+**Respuesta esperada:**
+```json
+{
+  "success": true,
+  "message": "Password reset successfully",
+  "data": null
+}
+```
+
+---
+
 ## 📊 2. Dashboard
 
 ### 2.1 Resumen del Dashboard
@@ -114,7 +166,21 @@ curl -X GET http://localhost:3000/api/tasks \
 
 ---
 
-### 3.2 Crear Tarea
+### 3.2 Obtener Tarea Específica
+Obtiene los detalles de una única tarea mediante su ID.
+
+**Endpoint:** `GET /tasks/{id}`
+**Headers Requeridos:** `Authorization: Bearer <token>`
+
+**Ejemplo cURL:**
+```bash
+curl -X GET http://localhost:3000/api/tasks/TU_TASK_ID_AQUI \
+-H "Authorization: Bearer TU_ACCESS_TOKEN_AQUI"
+```
+
+---
+
+### 3.3 Crear Tarea
 Crea una nueva tarea. `dueDate` (Fecha de vencimiento) y `complexity` son opcionales. La complejidad puede ser `LOW`, `MEDIUM` o `HIGH`.
 
 **Endpoint:** `POST /tasks`
@@ -135,7 +201,7 @@ curl -X POST http://localhost:3000/api/tasks \
 
 ---
 
-### 3.3 Editar Tarea
+### 3.4 Editar Tarea
 Modifica los datos de una tarea existente. Puedes enviar solo los campos que deseas actualizar.
 
 **Endpoint:** `PUT /tasks/{id}`
@@ -154,7 +220,7 @@ curl -X PUT http://localhost:3000/api/tasks/TU_TASK_ID_AQUI \
 
 ---
 
-### 3.4 Completar Tarea (Acción Rápida)
+### 3.5 Completar Tarea (Acción Rápida)
 Ruta optimizada para cambiar el estado de la tarea a completado (`COMPLETED`) y guardar la fecha de finalización automáticamente, sin tener que enviar todo el objeto de la tarea. Ideal para un checkbox en el UI.
 
 **Endpoint:** `PATCH /tasks/{id}/complete`
@@ -164,4 +230,62 @@ Ruta optimizada para cambiar el estado de la tarea a completado (`COMPLETED`) y 
 ```bash
 curl -X PATCH http://localhost:3000/api/tasks/TU_TASK_ID_AQUI/complete \
 -H "Authorization: Bearer TU_ACCESS_TOKEN_AQUI"
+```
+
+---
+
+## 📝 4. Gestión de Logs (Auditoría)
+
+### 4.1 Listar Archivos de Log
+Obtiene una lista con todos los archivos de registro generados por el servidor (ej. `error-2023-10-25.log`).
+
+**Endpoint:** `GET /logs`
+**Headers Requeridos:** `Authorization: Bearer <token>`
+
+**Ejemplo cURL:**
+```bash
+curl -X GET http://localhost:3000/api/logs \
+-H "Authorization: Bearer TU_ACCESS_TOKEN_AQUI"
+```
+
+**Respuesta esperada:**
+```json
+{
+  "success": true,
+  "message": "Log files retrieved successfully",
+  "data": [
+    "combined-2026-05-06.log",
+    "error-2026-05-06.log"
+  ]
+}
+```
+
+---
+
+### 4.2 Leer Contenido del Log
+Obtiene los registros de un archivo de log específico, procesados como un array de objetos JSON.
+
+**Endpoint:** `GET /logs/{filename}`
+**Headers Requeridos:** `Authorization: Bearer <token>`
+
+**Ejemplo cURL:**
+```bash
+curl -X GET http://localhost:3000/api/logs/error-2026-05-06.log \
+-H "Authorization: Bearer TU_ACCESS_TOKEN_AQUI"
+```
+
+**Respuesta esperada:**
+```json
+{
+  "success": true,
+  "message": "Log content retrieved successfully",
+  "data": [
+    {
+      "level": "error",
+      "message": "[GET] /api/some-route >> Internal Server Error",
+      "stack": "Error: ...",
+      "timestamp": "2026-05-06 14:00:00"
+    }
+  ]
+}
 ```

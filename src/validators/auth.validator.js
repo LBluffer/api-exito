@@ -11,7 +11,19 @@ const loginValidator = [
   body('password').notEmpty().withMessage('Password is required')
 ];
 
+const recoverValidator = [
+  body('email').isEmail().withMessage('Valid email is required')
+];
+
+const resetValidator = [
+  body('email').isEmail().withMessage('Valid email is required'),
+  body('token').notEmpty().withMessage('Token is required'),
+  body('newPassword').isLength({ min: 6 }).withMessage('Password must be at least 6 characters long')
+];
+
 module.exports = {
   registerValidator,
-  loginValidator
+  loginValidator,
+  recoverValidator,
+  resetValidator
 };

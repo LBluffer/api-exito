@@ -71,7 +71,37 @@ const login = async (email, password) => {
   };
 };
 
+const recoverPassword = async (email) => {
+  const [users] = await pool.query('SELECT * FROM User WHERE email = ?', [email]);
+  if (users.length === 0) {
+    throw new Error('User not found');
+  }
+
+  // Generamos un token/PIN simple de 4 dígitos para mantenerlo "simple"
+  const resetToken = Math.floor(1000 + Math.random() * 9000).toString();
+
+  await pool.query('UPDATE User SET resetToken = ? WHERE email = ?', [resetToken, email]);
+
+  // Retornamos el token simulando que se envía (forma simple mas que segura)
+  return { resetToken };
+};
+
+const resetPassword = async (email, token, newPassword) => {
+  const [users] = await pool.query('SELECT * FROM User WHERE email = ? AND resetToken = ?', [email, token]);
+  if (users.length === 0) {
+    throw new Error('Invalid token or email');
+  }
+
+  const hashedPassword = await bcrypt.hash(newPassword, 12);
+
+  await pool.query('UPDATE User SET password = ?, resetToken = NULL WHERE email = ?', [hashedPassword, email]);
+
+  return true;
+};
+
 module.exports = {
   register,
-  login
+  login,
+  recoverPassword,
+  resetPassword
 };

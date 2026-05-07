@@ -36,7 +36,8 @@ const createTask = async (userId, taskData) => {
   const id = crypto.randomUUID();
   const now = new Date();
 
-  const { title, description = null, dueDate = null, complexity = 'MEDIUM' } = taskData;
+  const { title, description = null, complexity = 'MEDIUM' } = taskData;
+  const dueDate = taskData.dueDate ? new Date(taskData.dueDate) : null;
 
   await pool.query(
     `INSERT INTO Task (id, accountId, userId, title, description, complexity, status, dueDate, createdAt, updatedAt)
@@ -58,7 +59,7 @@ const updateTask = async (taskId, userId, taskData) => {
 
   if (title !== undefined) { fieldsToUpdate.push('title = ?'); values.push(title); }
   if (description !== undefined) { fieldsToUpdate.push('description = ?'); values.push(description); }
-  if (dueDate !== undefined) { fieldsToUpdate.push('dueDate = ?'); values.push(dueDate); }
+  if (dueDate !== undefined) { fieldsToUpdate.push('dueDate = ?'); values.push(dueDate ? new Date(dueDate) : null); }
   if (complexity !== undefined) { fieldsToUpdate.push('complexity = ?'); values.push(complexity); }
   if (status !== undefined) { fieldsToUpdate.push('status = ?'); values.push(status); }
 

@@ -1,6 +1,6 @@
 const express = require('express');
 const authController = require('../controllers/auth.controller');
-const { registerValidator, loginValidator } = require('../validators/auth.validator');
+const { registerValidator, loginValidator, recoverValidator, resetValidator } = require('../validators/auth.validator');
 const { validate } = require('../middlewares/validate.middleware');
 
 const router = express.Router();
@@ -98,5 +98,62 @@ router.post('/register', registerValidator, validate, authController.register);
  *         description: Invalid credentials
  */
 router.post('/login', loginValidator, validate, authController.login);
+
+/**
+ * @swagger
+ * /auth/recover-password:
+ *   post:
+ *     summary: Request password recovery token
+ *     tags: [Auth]
+ *     security: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [email]
+ *             properties:
+ *               email:
+ *                 type: string
+ *                 format: email
+ *     responses:
+ *       200:
+ *         description: Recovery token generated successfully
+ *       404:
+ *         description: User not found
+ */
+router.post('/recover-password', recoverValidator, validate, authController.recoverPassword);
+
+/**
+ * @swagger
+ * /auth/reset-password:
+ *   post:
+ *     summary: Reset password with token
+ *     tags: [Auth]
+ *     security: []
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [email, token, newPassword]
+ *             properties:
+ *               email:
+ *                 type: string
+ *                 format: email
+ *               token:
+ *                 type: string
+ *               newPassword:
+ *                 type: string
+ *                 minLength: 6
+ *     responses:
+ *       200:
+ *         description: Password reset successfully
+ *       400:
+ *         description: Invalid token or email
+ */
+router.post('/reset-password', resetValidator, validate, authController.resetPassword);
 
 module.exports = router;
